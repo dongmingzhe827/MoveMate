@@ -1,0 +1,44 @@
+@import './base.css';
+
+#app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  font-weight: normal;
+}
+
+a,
+.green {
+  text-decoration: none;
+  color: hsla(160, 100%, 37%, 1);
+  transition: 0.4s;
+  padding: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+  }
+}
+
+h1, h2, h3, h4, strong, legend {
+  color: var(--color-heading);
+  font-weight: 600;
+}
+h2, h3, h4 { margin: 1.25rem 0 .5rem; }
+form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: .75rem 0; }
+fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: 8px; }
+input, select, button { max-width: 100%; padding: .45rem .65rem; font: inherit; border-radius: 6px; border: 1px solid #8596a8; }
+input:not([type="checkbox"]), select { display: block; margin-top: .2rem; }
+label { min-width: 0; max-width: 100%; }
+button { background: #165e53; border-color: #165e53; color: white; }
+button:disabled { opacity: .6; }
+button:enabled, summary { cursor: pointer; }
+button:enabled:hover { background: #10493f; }
+li, p, article { margin: .6rem 0; overflow-wrap: anywhere; }
+ol, ul { padding-inline-start: 1.5rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+[role="alert"] { color: #ab3033; }
+@media (prefers-color-scheme: dark) {
+  [role="alert"] { color: #ffaca8; }
+}

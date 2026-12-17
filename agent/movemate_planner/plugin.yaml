@@ -1,0 +1,8 @@
+name: movemate_planner
+version: 1.0.0
+description: 在当前搬家任务里查询条件、处理物品、比较报价和保存草稿
+provides_tools:
+  - move_conditions
+  - move_items
+  - move_compare
+  - move_save_draft

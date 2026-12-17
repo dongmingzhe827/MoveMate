@@ -1,0 +1,7 @@
+
+name: movemate
+version: 1.0.0
+description: MoveMate 智能搬家助手插件
+
+provides_tools:
+  - movemate_quote
