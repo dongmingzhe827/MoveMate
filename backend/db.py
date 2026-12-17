@@ -6,7 +6,8 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-load_dotenv(Path(__file__).with_name(".env"))
+if os.getenv("MOVEMATE_ISOLATED_DEMO") != "1":
+    load_dotenv(Path(__file__).with_name(".env"))
 demo_url = URL.create("sqlite", database=str(Path(__file__).with_name("movemate.db")))
 engine = create_engine(os.getenv("DATABASE_URL") or demo_url, pool_pre_ping=True)
 

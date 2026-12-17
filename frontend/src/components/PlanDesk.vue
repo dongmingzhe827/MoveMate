@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 
 type ApiRequest = (path: string, method?: string, body?: unknown) => Promise<unknown>
@@ -152,6 +153,8 @@ function todosFor(confirmationId: number) {
 onMounted(() => void run(loadPage))
 
 watch(() => props.refresh, () => {
+  notice.value = ''
+  error.value = ''
   void loadPlans().catch(err => {
     error.value = errorText(err)
   })
@@ -159,10 +162,10 @@ watch(() => props.refresh, () => {
 </script>
 
 <template>
-  <section>
-    <h3>搬家条件</h3>
+  <section class="card" id="plan">
+    <h2><Icon name="list"/>搬家条件</h2>
 
-    <form @submit.prevent="run(saveConditions)">
+    <form class="stack" data-testid="conditions-form" @submit.prevent="run(saveConditions)">
       <label>
         预算（元）
         <input
@@ -177,12 +180,14 @@ watch(() => props.refresh, () => {
         最迟完成（北京时间）
         <input v-model="deadline" type="datetime-local" step="60" required />
       </label>
-      <button :disabled="busy || generating">保存条件</button>
+      <button class="secondary" :disabled="busy || generating">保存条件</button>
     </form>
 
-    <h3>方案草稿</h3>
+    <div class="divider"></div><div class="line spread"><h3>方案与待办</h3>
+      <button class="plain" :disabled="busy || generating" @click="run(loadPlans)"><Icon name="refresh"/>刷新</button>
+    </div>
 
-    <p v-if="ready && !drafts.length">
+    <p class="muted" v-if="ready && !drafts.length">
       请先保存物品清单、预算和截止时间，并补齐商家的楼层费、开始时间和时长。
     </p>
     <p v-else-if="ready && !hasCurrentDraft">
@@ -193,27 +198,21 @@ watch(() => props.refresh, () => {
       v-if="ready && !hasCurrentDraft"
       type="button"
       :disabled="busy || generating"
-      @click="run(recommendDraft)"
+      data-testid="recommend" class="primary wide" @click="run(recommendDraft)"
     >
-      生成最低价可行草稿（无需模型）
+      生成最低价可行草稿
     </button>
 
     <button
       v-if="ready && !hasCurrentDraft"
       type="button"
       :disabled="busy || generating"
-      @click="generateDraft"
+      class="plain wide" @click="generateDraft"
     >
       {{ generating ? '正在生成…' : '用 Hermes 生成方案草稿' }}
     </button>
 
-    <button
-      type="button"
-      :disabled="busy || generating"
-      @click="run(loadPlans)"
-    >
-      刷新
-    </button>
+
 
     <p v-if="draftReply" role="status">助手回复：{{ draftReply }}</p>
 
@@ -228,7 +227,7 @@ watch(() => props.refresh, () => {
       <button :disabled="busy || generating">发送给助手</button>
     </form>
 
-    <article v-for="draft in drafts" :key="draft.id">
+    <article class="draft" data-testid="draft-row" v-for="draft in drafts" :key="draft.id">
       <h4>方案 #{{ draft.id }} · 商家 {{ draft.snapshot.quote.vendor }}</h4>
       <p>
         {{ draft.snapshot.boxes }} 箱 · {{ draft.snapshot.quote.total_yuan }} 元 ·
@@ -242,7 +241,7 @@ watch(() => props.refresh, () => {
         <details>
           <summary>查看待办</summary>
           <ul>
-            <li v-for="todo in todosFor(draft.confirmation_id)" :key="todo.id">
+            <li data-testid="todo-row" v-for="todo in todosFor(draft.confirmation_id)" :key="todo.id">
               <label>
                 <input type="checkbox" :checked="todo.done" :disabled="busy" @change="run(() => toggleTodo(todo))" />
                 {{ todo.title }}
@@ -256,7 +255,7 @@ watch(() => props.refresh, () => {
         <button
           type="button"
           :disabled="busy || generating"
-          @click="run(() => confirmDraft(draft.id))"
+          data-testid="confirm" class="primary" @click="run(() => confirmDraft(draft.id))"
         >
           确认此方案
         </button>

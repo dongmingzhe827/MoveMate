@@ -3,6 +3,36 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait
+      - name: Test the web app, proxy, database and generated user
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, urllib.request
+          url = "http://127.0.0.1:5173"
+          assert b"MoveMate" in urllib.request.urlopen(url).read()
+          assert json.load(urllib.request.urlopen(url + "/api/quote?boxes=6"))["total"] == 620
+          users = subprocess.check_output(["docker","compose","exec","-T","backend","python","demo.py","credentials"], text=True)
+          password = dict(row.split() for row in users.splitlines())["alice"]
+          body = json.dumps({"username":"alice", "password":password}).encode()
+          request = urllib.request.Request(url + "/api/login", body, {"Content-Type":"application/json"})
+          token = json.load(urllib.request.urlopen(request))["access_token"]
+          request = urllib.request.Request(url + "/api/moves", headers={"Authorization":"Bearer " + token})
+          assert json.load(urllib.request.urlopen(request)) == []
+          PY
+      - name: Check repeated launch
+        run: |
+          docker compose down
+          docker compose up -d --wait
+          docker compose exec -T backend python demo.py check
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail=40 backend frontend
+      - if: always()
+        run: docker compose down
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10

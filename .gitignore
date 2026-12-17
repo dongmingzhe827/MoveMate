@@ -17,3 +17,4 @@ dist/
 reports/
 eval_results/
 .coverage
+/.movemate/

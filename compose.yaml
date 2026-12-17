@@ -1,0 +1,67 @@
+services:
+  prepare:
+    image: python:3.12-slim
+    command: ["python", "-B", "/demo.py", "prepare"]
+    volumes:
+      - ./backend/demo.py:/demo.py:ro
+      - bootstrap:/run/movemate/bootstrap
+      - credentials:/run/movemate/credentials
+
+  db:
+    image: postgres:17
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: movemate_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /docker-entrypoint-initdb.d/admin.password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - bootstrap:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "movemate", "-d", "movemate"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [database]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - credentials:/run/movemate/credentials:ro
+    ports:
+      - "127.0.0.1:18080:18080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18080/api/quote?boxes=6', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [database, default]
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/quote?boxes=6"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  bootstrap:
+  credentials:
+
+networks:
+  database:
+    internal: true

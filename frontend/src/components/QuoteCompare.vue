@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import Icon from './Icon.vue'
 
 type Entry = number | ''
 type Api = (path: string, method?: string, body?: unknown) => Promise<unknown>
@@ -18,7 +19,7 @@ type Result = {
   time_status: 'on_time' | 'late' | 'unknown'
 }
 
-const props = defineProps<{ moveId: number; request: Api }>()
+const props = defineProps<{ moveId: number; request: Api; savedBoxes:number | null }>()
 const emit = defineEmits<{
   saved: []
 }>()
@@ -31,6 +32,12 @@ const error = ref('')
 const boxes = ref<Entry>(6)
 const budget = ref<Entry>(700)
 const deadline = ref('')
+watch(() => props.savedBoxes, n => {
+  if (n !== null) {
+    boxes.value = n || ''
+    results.value = null
+  }
+}, {immediate:true})
 
 function emptyForm(): QuoteForm {
   return { vendor: '', base_yuan: '', box_yuan: '', floor_yuan: '', start_at: '', duration_min: '' }
@@ -117,50 +124,45 @@ onMounted(() => void run(loadQuotes))
 </script>
 
 <template>
-  <section>
-    <h3>商家报价与比选</h3>
+<section class="card" id="quotes">
+    <h2><Icon name="truck"/>商家报价 <small>{{quotes.length}} 家</small></h2>
+    <p class="muted">填写商家给出的价格和时间，待定项可以稍后补齐。</p>
     <fieldset :disabled="busy">
-      <legend>{{ editing === null ? '新增报价' : '编辑报价 #' + editing }}</legend>
-      <form @submit.prevent="run(saveQuote)">
-        <label>商家 <input v-model.trim="form.vendor" required maxlength="80" /></label>
-        <label>基础费 <input v-model.number="form.base_yuan" type="number" min="0" max="1000000" step="1" required /></label>
-        <label>每箱费用 <input v-model.number="form.box_yuan" type="number" min="0" max="1000000" step="1" required /></label>
-        <label>楼层费（待定可留空）<input v-model.number="form.floor_yuan" type="number" min="0" max="1000000" step="1" /></label>
-        <label>最早开始（北京时间）<input v-model="form.start_at" type="datetime-local" step="60" /></label>
-        <label>时长（分钟）<input v-model.number="form.duration_min" type="number" min="1" max="10080" /></label>
-        <button>{{ editing === null ? '添加商家' : '保存原报价' }}</button>
-        <button v-if="editing !== null" type="button" @click="resetForm">取消编辑</button>
+      <form class="quote-grid" data-testid="quote-form" @submit.prevent="run(saveQuote)">
+        <label class="full">商家名称<input v-model.trim="form.vendor" required maxlength="80" placeholder="例如：安心搬家"/></label>
+        <label>基础费（元）<input v-model.number="form.base_yuan" type="number" min="0" max="1000000" step="1" required placeholder="380"/></label>
+        <label>每箱（元）<input v-model.number="form.box_yuan" type="number" min="0" max="1000000" step="1" required placeholder="30"/></label>
+        <label>楼层费（元）<input v-model.number="form.floor_yuan" type="number" min="0" max="1000000" step="1" placeholder="待定"/></label>
+        <label class="double">最早开始（北京时间）<input v-model="form.start_at" type="datetime-local" step="60"/></label>
+        <label>时长（分钟）<input v-model.number="form.duration_min" type="number" min="1" max="10080" placeholder="60"/></label>
+        <div class="line full">
+          <button class="secondary"><Icon :name="editing===null?'plus':'check'"/>{{editing===null?'添加商家':'保存报价'}}</button>
+          <button v-if="editing!==null" type="button" class="plain" @click="resetForm">取消编辑</button>
+        </div>
       </form>
     </fieldset>
-
-    <ul>
-      <li v-for="q in quotes" :key="q.id">
-        {{ q.vendor }} · 基础费 {{ money(q.base_yuan) }} · 每箱 {{ money(q.box_yuan) }}
-        · 楼层费 {{ money(q.floor_yuan) }}
-        <button type="button" :disabled="busy" @click="edit(q)">编辑这条报价</button>
-      </li>
-    </ul>
-
-    <h4>试算报价（不会修改已保存的搬家条件）</h4>
-    <form @submit.prevent="run(compareQuotes)" @input="results = null">
-      <label>
-        试算箱数
-        <input v-model.number="boxes" :disabled="busy" type="number" min="1" max="100" required />
-      </label>
-      <label>预算（元）<input v-model.number="budget" :disabled="busy" type="number" min="0" max="1000000" required /></label>
-      <label>最迟完成（北京时间）<input v-model="deadline" :disabled="busy" type="datetime-local" step="60" required /></label>
-      <button :disabled="busy || !quotes.length">比较报价</button>
+    <div v-for="q in quotes" :key="q.id" data-testid="quote-row" class="vendor">
+      <div><strong>{{q.vendor}}</strong>
+        <p>基础费 {{money(q.base_yuan)}} · 每箱 {{money(q.box_yuan)}} · 楼层费 {{money(q.floor_yuan)}}</p>
+        <p>{{toInputTime(q.start_at).replace('T',' ') || '开始时间待定'}} · {{q.duration_min ? q.duration_min+' 分钟' : '时长待定'}}</p>
+      </div>
+      <button type="button" :disabled="busy" class="plain" @click="edit(q)">编辑</button>
+    </div>
+    <div class="divider"></div>
+    <h3>试算比价</h3>
+    <p class="muted">只用于比较费用，不会更改已保存的搬家条件。</p>
+    <form data-testid="compare-form" class="compare-grid" @submit.prevent="run(compareQuotes)" @input="results=null">
+      <label>箱数<input v-model.number="boxes" :disabled="busy" type="number" min="1" max="100" required/></label>
+      <label>预算（元）<input v-model.number="budget" :disabled="busy" type="number" min="0" max="1000000" required/></label>
+      <label>最迟完成（北京时间）<input v-model="deadline" :disabled="busy" type="datetime-local" step="60" required/></label>
+      <button class="primary" :disabled="busy || !quotes.length">比较报价</button>
     </form>
-
-    <p v-if="error" role="alert">{{ error }}</p>
-    <ul v-if="results" aria-live="polite">
-      <li v-for="r in results" :key="r.id">
-        <strong>{{ r.vendor }}</strong>
-        <p>已知 {{ money(r.known_yuan) }}，总价 {{ money(r.total_yuan) }}，预算余额 {{ money(r.budget_left_yuan) }}。</p>
-        <p>{{ budgetText[r.budget_status] }}，{{ timeText[r.time_status] }}。预计完成时间 {{ toInputTime(r.end_at).replace('T',
-          ' ') || '待确认' }}。</p>
-        <p v-if="r.missing_fields.length">待补充：{{r.missing_fields.map(k => fieldText[k] ?? k).join('、')}}</p>
-      </li>
-    </ul>
+    <p v-if="error" role="alert">{{error}}</p>
+    <div v-for="r in results" :key="r.id" data-testid="compare-row" class="compare-result">
+      <strong>{{r.vendor}} · {{money(r.total_yuan)}}</strong>
+      <p>{{budgetText[r.budget_status]}}，{{timeText[r.time_status]}}。预计完成 {{toInputTime(r.end_at).replace('T',' ')||'待确认'}}。</p>
+      <p>已知费用 {{money(r.known_yuan)}} · 预算余额 {{money(r.budget_left_yuan)}}</p>
+      <p v-if="r.missing_fields.length">待补充 {{r.missing_fields.map(k=>fieldText[k]??k).join('、')}}</p>
+    </div>
   </section>
 </template>

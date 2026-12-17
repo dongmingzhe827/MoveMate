@@ -1,11 +1,9 @@
 import json
 import os
-from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
 import httpx
-from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
@@ -13,7 +11,6 @@ from sqlalchemy.orm import Session
 from accounts import current_user
 from db import get_db
 
-load_dotenv(Path(__file__).with_name(".env"))
 router = APIRouter()
 
 
