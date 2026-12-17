@@ -44,6 +44,8 @@ npm run dev
 
 ### 常遇到的问题
 
+- **安装依赖时报错**　如果 pip 提示 `ResolutionImpossible`，请核对当前镜像是否能获取 `pydantic-core` 等依赖。脚本为本次安装放宽网络超时并跳过缓存，不改系统 pip 配置。网络恢复后重新执行启动命令即可，安装成功后会复用虚拟环境。
+
 - **找不到 PostgreSQL**　检查是否安装了服务端。脚本会尝试系统 PATH、Windows 安装注册表以及 Linux 和 Homebrew 常用路径。也可指定实际安装目录，例如以下命令。
 
 ~~~sh

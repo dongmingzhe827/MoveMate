@@ -57,7 +57,21 @@ def python_executable(use_current):
     if not exe.is_file():
         subprocess.run([sys.executable, "-m", "venv", env], check=True)
     if not stamp.exists() or stamp.read_text() != version:
-        subprocess.run([exe, "-m", "pip", "install", "-r", deps], check=True)
+        # Large package indexes may take longer than pip's default timeout.
+        # These defaults apply only to this child process.
+        pip_env = os.environ.copy()
+        if "PIP_TIMEOUT" not in pip_env:
+            pip_env.setdefault("PIP_DEFAULT_TIMEOUT", "65")
+        pip_env.setdefault("PIP_RETRIES", "7")
+        pip_env.setdefault("PIP_NO_CACHE_DIR", "1")
+        pip_env.setdefault("PIP_DISABLE_PIP_VERSION_CHECK", "1")
+        try:
+            subprocess.run([exe, "-m", "pip", "install", "-r", deps], check=True, env=pip_env)
+        except subprocess.CalledProcessError as exc:
+            raise SystemExit(
+                "依赖安装失败，请检查网络和 pip 镜像后重试。"
+                "本次尚未启动数据库，详见 docs/postgresql.md。"
+            ) from exc
         stamp.write_text(version)
     return exe
 
